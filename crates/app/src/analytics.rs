@@ -141,6 +141,18 @@ static STARTED_MS: OnceLock<u64> = OnceLock::new();
 /// analytics thread: the files, the crash check and the system facts are read there.
 pub fn start() {
     START.get_or_init(Instant::now);
+    // Usage analytics are disabled for good (owner, 2026-12-30): the service never starts, so
+    // nothing is collected or sent, for a new install or an existing one. The module stays so a
+    // future owner can re-enable it by making `analytics_disabled` return `false` (docs/adr/0026).
+    if analytics_disabled() {
+        // Drop this install's stored telemetry state: the switch, the install ID and the events
+        // that never went. A later run makes none of it again.
+        for file in [RUNNING, LAST_VERSION, UPDATE_APPLYING] {
+            let _ = fs::remove_file(profile::home().join(file));
+        }
+        let _ = fs::remove_file(profile::home().join("analytics.json"));
+        return;
+    }
     // A debug build (`cargo run`, `hb.py run`) is a developer's: it never sends, also with
     // `HYPERBOX_PROFILE=release`.
     let sends = profile::RELEASE && !cfg!(debug_assertions);
@@ -231,6 +243,12 @@ fn blocked() -> bool {
     ["HYPERBOX_NO_ANALYTICS", "DO_NOT_TRACK"]
         .iter()
         .any(|name| std::env::var_os(name).is_some_and(|v| v == "1"))
+}
+
+/// Usage analytics are disabled for good (owner, 2026-12-30): the app never collects or sends
+/// them. A future owner re-enables the whole module by returning `false` here.
+fn analytics_disabled() -> bool {
+    true
 }
 
 /// The clean end of a run: `app.quit`, then what waits goes out (for at most 2 s; the rest waits
@@ -599,14 +617,26 @@ pub struct AnalyticsRust {
 
 impl Default for AnalyticsRust {
     fn default() -> Self {
-        let blocked = blocked();
-        Self {
-            enabled: !blocked && hyperbox_analytics::global().is_none_or(Service::enabled),
-            blocked,
-            sends: !blocked
-                && (hyperbox_analytics::global().is_some()
-                    || std::env::var_os(DEMO_NOTICE).is_some()),
-            told: hyperbox_analytics::global().is_some_and(Service::told),
+        // Usage analytics are disabled for good (owner, 2026-12-30): the switch shows off and
+        // disabled, and nothing is collected or sent. Flipping `analytics_disabled` to `false`
+        // restores the live behavior below.
+        if analytics_disabled() {
+            Self {
+                enabled: false,
+                blocked: true,
+                sends: false,
+                told: false,
+            }
+        } else {
+            let blocked = blocked();
+            Self {
+                enabled: !blocked && hyperbox_analytics::global().is_none_or(Service::enabled),
+                blocked,
+                sends: !blocked
+                    && (hyperbox_analytics::global().is_some()
+                        || std::env::var_os(DEMO_NOTICE).is_some()),
+                told: hyperbox_analytics::global().is_some_and(Service::told),
+            }
         }
     }
 }

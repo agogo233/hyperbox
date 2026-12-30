@@ -4,8 +4,8 @@ import Hyperbox.Ui
 
 // Captures of what the welcome page says about usage data (artboard Welcome, usage), as a build
 // that sends. The out file's name picks the state: the line; with "-dialog" the dialog, with
-// "-off" its box off.
-//   HYPERBOX_DEMO_USAGE_NOTICE=1 hyperbox-capture file://$PWD/crates/app/tests/capture/UsageData.qml /tmp/welcome-dialog-off.png 1280 800 dark
+// "-off" its box off. Usage data is disabled for good now (docs/adr/0026): the line never shows.
+//   hyperbox-capture file://$PWD/crates/app/tests/capture/UsageData.qml /tmp/welcome-dialog-off.png 1280 800 dark
 Item {
     id: test
     property bool busy: true

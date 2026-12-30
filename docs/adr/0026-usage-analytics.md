@@ -91,3 +91,15 @@ No memory, no registers but the code addresses, no paths, no thread names. The W
 - A new event, path, setting or property needs a change to this ADR, the enums and the Worker's `schema.json`, in one PR, and the Worker deployed before the release that sends it (the Worker drops what it does not know).
 - `services/telemetry` is a Worker on the owner's Cloudflare account, with the PostHog project key (public) and no other secret.
 - An install sends about one request a minute while it is used, and none while idle with nothing new: a busy day is a few hundred small requests, within the gate's 30 a minute per address.
+
+## Superseded: usage analytics are disabled for good (2026-12-30)
+
+The owner decided to disable usage analytics for good (2026-12-30). The app never starts the
+analytics service, so nothing is collected or sent, for a new install or an existing one; the
+stored telemetry state is dropped at each start. The Settings › General switch shows off and
+disabled ("Usage data is disabled in this build."), and the first run's welcome page shows no
+collection notice. The code stays in place (`crates/app/src/analytics.rs`, `crates/analytics`,
+`services/telemetry`) so a future owner can re-enable it by undoing the guard in
+`crates/app/src/analytics.rs::start` (`analytics_disabled`), and the Worker is kept as the gate for
+that day. The build no longer uploads crash symbols to PostHog (the release workflow that did is
+gone).

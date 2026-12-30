@@ -37,8 +37,8 @@ source "$cross/env.sh"
 [ "$HYPERBOX_WIN_ARCH" = "$arch" ] || { echo "$cross is the $HYPERBOX_WIN_ARCH toolchain" >&2; exit 1; }
 target=${CARGO_TARGET_DIR:-target}/$HYPERBOX_WIN_TARGET/release
 cargo xwin build --release --locked --target "$HYPERBOX_WIN_TARGET" -p hyperbox --bin hyperbox
-# The line tables are in the PDB beside the binary, for the release workflow's symbol upload
-# (docs/adr/0026); the binary keeps none.
+# The line tables are in the PDB beside the binary. The release workflow that uploaded them to
+# PostHog is gone (docs/adr/0026), so nothing reads the symbols; the binary keeps none.
 rm -rf dist/symbols
 mkdir -p dist/symbols
 cp "$target/hyperbox.pdb" dist/symbols/
